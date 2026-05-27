@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>FairShift Copilot</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F5F3EE;
+  --surface: #FFFFFF;
+  --surface-alt: #EDEAE3;
+  --ink: #1A1A18;
+  --ink-soft: #6B6860;
+  --ink-muted: #A8A49B;
+  --accent: #2D6A4F;
+  --accent-light: #D8F3DC;
+  --accent-glow: #40916C;
+  --warn: #D4A017;
+  --warn-light: #FFF8E1;
+  --danger: #C1440E;
+  --danger-light: #FFE4D6;
+  --blue: #2563EB;
+  --blue-light: #DBEAFE;
+  --radius: 16px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.04);
+  --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: #1A1A18;
+  color: var(--ink);
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+}
+
+.phone-frame {
+  width: 393px;
+  max-width: 100vw;
+  min-height: 100vh;
+  background: var(--bg);
+  position: relative;
+  overflow: hidden;
+}
+
+/* Screens */
+.screen {
+  display: none;
+  flex-direction: column;
+  min-height: 100vh;
+  padding-bottom: 110px;
+  animation: fadeIn 0.25s ease;
+}
+.screen.active { display: flex; }
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+@keyframes slideDown {
+  from { transform: translateX(-50%) translateY(-100%); opacity: 0; }
+  to { transform: translateX(-50%) translateY(0); opacity: 1; }
+}
+
+/* Header */
+.header {
+  padding: 56px 20px 20px;
+  background: var(--surface);
+}
+.header-small { font-size: 13px; color: var(--ink-muted); font-weight: 500; }
+.header-title { font-size: 24px; font-weight: 700; margin-top: 2px; line-height: 1.2; }
+.header-sub { font-size: 14px; color: var(--ink-soft); margin-top: 4px; }
+
+/* Back button */
+.back-btn {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 15px; color: var(--accent); font-weight: 600;
+  background: none; border: none; cursor: pointer;
+  padding: 8px 0; margin-bottom: 4px;
+  min-height: 44px;
+}
+
+/* Cards */
+.card {
+  background: var(--surface);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin: 8px 16px;
+  box-shadow: var(--shadow);
+}
+
+/* Fairness — simplified */
+.fairness-strip {
+  display: flex; align-items: center; gap: 12px;
+  padding: 14px 18px;
+  background: var(--accent-light); border-radius: var(--radius);
+  margin: 10px 16px;
+}
+.fairness-icon { font-size: 28px; }
+.fairness-text { font-size: 15px; font-weight: 600; color: var(--accent); line-height: 1.4; }
+.fairness-detail { font-size: 13px; font-weight: 400; color: #1B4332; }
+
+/* Task cards — simplified */
+.task-card {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 16px 18px; margin: 6px 16px;
+  box-shadow: var(--shadow); cursor: pointer;
+  display: flex; align-items: center; gap: 14px;
+  transition: transform 0.12s ease;
+  min-height: 64px;
+}
+.task-card:active { transform: scale(0.97); }
+.task-card.completed { opacity: 0.45; }
+.task-card.completed .task-title { text-decoration: line-through; }
+
+.task-icon {
+  width: 44px; height: 44px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.task-icon.checkout { background: #FEE2E2; }
+.task-icon.stayover { background: #E0E7FF; }
+.task-icon.vip { background: #FEF3C7; }
+.task-icon.public { background: #D1FAE5; }
+.task-icon.request { background: #FCE7F3; }
+.task-icon.supply { background: #FEF3C7; }
+
+.task-info { flex: 1; min-width: 0; }
+.task-title { font-size: 16px; font-weight: 600; }
+.task-meta { font-size: 13px; color: var(--ink-muted); margin-top: 2px; }
+.task-time { font-size: 13px; color: var(--ink-muted); font-weight: 500; flex-shrink: 0; }
+
+/* Route number — small and quiet */
+.route-num {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--surface-alt); color: var(--ink-muted);
+  font-size: 11px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.route-num.active-num { background: var(--accent); color: white; }
+.route-num.done-num { background: var(--accent-light); color: var(--accent); }
+
+/* Badges */
+.badge {
+  display: inline-block; padding: 4px 10px; border-radius: 20px;
+  font-size: 12px; font-weight: 600;
+}
+.badge-green { background: var(--accent-light); color: var(--accent); }
+.badge-yellow { background: var(--warn-light); color: #92400E; }
+.badge-red { background: var(--danger-light); color: var(--danger); }
+.badge-blue { background: var(--blue-light); color: var(--blue); }
+
+/* Buttons — BIG targets */
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; padding: 18px; border-radius: var(--radius);
+  font-family: 'DM Sans', sans-serif; font-size: 17px; font-weight: 600;
+  border: none; cursor: pointer; transition: all 0.12s ease;
+  min-height: 56px;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--accent); color: white; }
+.btn-primary:hover { background: var(--accent-glow); }
+.btn-secondary { background: var(--surface-alt); color: var(--ink); }
+.btn-danger { background: var(--danger); color: white; }
+.btn-outline { background: transparent; color: var(--ink-soft); border: 2px solid var(--surface-alt); }
+.btn-row { display: flex; gap: 8px; }
+.btn-row .btn { flex: 1; }
+
+/* Section headers — quiet */
+.section-label {
+  font-size: 12px; font-weight: 600; color: var(--ink-muted);
+  text-transform: uppercase; letter-spacing: 0.5px;
+  padding: 20px 18px 6px;
+}
+
+/* AI recommendation — THE HERO */
+.ai-hero {
+  background: var(--accent);
+  border-radius: var(--radius); padding: 20px;
+  margin: 10px 16px; color: white;
+}
+.ai-hero-label {
+  font-size: 11px; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.8px; opacity: 0.7; margin-bottom: 8px;
+  display: flex; align-items: center; gap: 6px;
+}
+.ai-hero-dot { width: 6px; height: 6px; border-radius: 50%; background: white; animation: pulse 2s infinite; }
+.ai-hero-text { font-size: 17px; font-weight: 600; line-height: 1.45; }
+.ai-hero-sub { font-size: 13px; opacity: 0.75; margin-top: 8px; line-height: 1.4; }
+
+/* AI insight — lighter version for non-critical */
+.ai-insight {
+  background: var(--accent-light);
+  border-radius: var(--radius); padding: 14px 18px;
+  margin: 8px 16px;
+}
+.ai-insight-text { font-size: 14px; color: #1B4332; line-height: 1.5; }
+
+/* Front desk message — prominent */
+.msg-card {
+  background: var(--surface); border-radius: var(--radius);
+  padding: 16px 18px; margin: 8px 16px;
+  box-shadow: var(--shadow);
+  border-left: 5px solid var(--blue);
+}
+.msg-from { font-size: 13px; font-weight: 600; color: var(--blue); margin-bottom: 6px; }
+.msg-text { font-size: 15px; line-height: 1.5; }
+.msg-time { font-size: 12px; color: var(--ink-muted); margin-top: 6px; }
+
+/* Details — collapsible, secondary */
+.details-toggle {
+  display: flex; align-items: center; justify-content: center;
+  gap: 6px; padding: 12px;
+  font-size: 13px; color: var(--ink-muted); font-weight: 500;
+  cursor: pointer; margin: 0 16px;
+}
+.details-toggle:active { opacity: 0.6; }
+.details-content {
+  max-height: 0; overflow: hidden;
+  transition: max-height 0.3s ease;
+}
+.details-content.open { max-height: 600px; }
+
+.detail-row {
+  display: flex; justify-content: space-between; padding: 9px 0;
+  border-bottom: 1px solid var(--surface-alt); font-size: 14px;
+}
+.detail-row:last-child { border-bottom: none; }
+.detail-label { color: var(--ink-muted); }
+.detail-value { font-weight: 600; }
+.detail-value.warn { color: var(--danger); }
+
+/* Draft message */
+.draft-box {
+  background: var(--surface-alt); border-radius: var(--radius-sm);
+  padding: 14px; font-size: 15px; line-height: 1.5;
+  border: 1px dashed var(--ink-muted);
+  margin: 0 16px;
+}
+.draft-meta { font-size: 12px; color: var(--ink-muted); margin: 6px 18px 0; }
+
+/* Feedback options — big targets */
+.feedback-option {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px; margin: 5px 16px;
+  background: var(--surface); border-radius: var(--radius);
+  cursor: pointer; transition: all 0.12s ease;
+  min-height: 56px; border: 2px solid transparent;
+}
+.feedback-option:active { transform: scale(0.97); }
+.feedback-option.selected { background: var(--accent-light); border-color: var(--accent); }
+.feedback-emoji { font-size: 26px; }
+.feedback-text { font-size: 15px; font-weight: 500; }
+
+/* Completion */
+.completion-icon { font-size: 56px; text-align: center; margin: 28px 0 8px; }
+.completion-title { text-align: center; font-size: 22px; font-weight: 700; }
+.completion-sub { text-align: center; font-size: 14px; color: var(--ink-soft); margin: 6px 20px 16px; line-height: 1.4; }
+
+/* Summary */
+.summary-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 0; border-bottom: 1px solid var(--surface-alt);
+}
+.summary-item:last-child { border-bottom: none; }
+.summary-label { font-size: 14px; color: var(--ink-soft); }
+.summary-value { font-size: 14px; font-weight: 600; }
+
+/* Bottom bar */
+.bottom-bar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 393px; max-width: 100vw;
+  background: var(--surface);
+  padding: 12px 16px 36px; z-index: 100;
+  border-top: 1px solid var(--surface-alt);
+}
+
+/* Notification toast */
+.toast {
+  position: fixed; top: 48px; left: 50%; transform: translateX(-50%);
+  width: 361px; max-width: calc(100vw - 32px);
+  background: var(--ink); color: white; border-radius: var(--radius);
+  padding: 16px 18px; z-index: 200; box-shadow: var(--shadow-lg);
+  animation: slideDown 0.3s ease;
+  cursor: pointer; min-height: 56px;
+}
+.toast-title { font-size: 15px; font-weight: 600; }
+.toast-body { font-size: 13px; opacity: 0.75; margin-top: 3px; }
+
+/* Confirmed banner */
+.confirmed-banner {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--accent-light); border-radius: var(--radius);
+  padding: 14px 18px; margin: 10px 16px;
+}
+.confirmed-text { font-size: 14px; color: #1B4332; line-height: 1.4; }
+
+/* Collapsible cart */
+.cart-toggle {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 18px; margin: 8px 16px;
+  background: var(--surface); border-radius: var(--radius);
+  cursor: pointer; box-shadow: var(--shadow);
+}
+.cart-toggle-text { font-size: 14px; font-weight: 500; color: var(--ink-soft); }
+.cart-arrow { font-size: 14px; color: var(--ink-muted); transition: transform 0.2s; }
+.cart-arrow.open { transform: rotate(180deg); }
+.cart-content {
+  max-height: 0; overflow: hidden; transition: max-height 0.3s ease;
+  margin: 0 16px;
+}
+.cart-content.open { max-height: 300px; }
+.cart-inner { background: var(--surface); border-radius: 0 0 var(--radius) var(--radius); padding: 0 18px 14px; }
+.supply-item { display: flex; align-items: center; gap: 10px; padding: 8px 0; font-size: 14px; color: var(--ink-soft); }
+
+/* Overlay + bottom sheet */
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 150; }
+.overlay.active { display: block; }
+.bottom-sheet {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 393px; max-width: 100vw;
+  background: var(--surface); border-radius: var(--radius) var(--radius) 0 0;
+  padding: 20px 16px 44px; z-index: 160;
+  animation: slideUp 0.3s ease;
+}
+.sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: var(--surface-alt); margin: 0 auto 16px; }
+
+/* Utilities */
+.divider { height: 1px; background: var(--surface-alt); margin: 12px 0; }
+.new-badge {
+  display: inline-block; background: var(--warn); color: white;
+  font-size: 10px; font-weight: 700; padding: 2px 6px;
+  border-radius: 4px; margin-left: 6px; vertical-align: middle;
+  text-transform: uppercase; letter-spacing: 0.3px;
+}
+</style>
+</head>
+<body>
+
+<div class="phone-frame" id="app">
+
+  <!-- ==================== SCREEN 1: START SHIFT ==================== -->
+  <div class="screen active" id="screen-start">
+    <div class="header">
+      <div class="header-small">Monday, May 26 · 6:00 AM – 2:30 PM</div>
+      <div class="header-title">Good morning, Jackie</div>
+      <div class="header-sub">Floor 8 · 5 rooms · ~3 hours</div>
+    </div>
+
+    <!-- Fairness — single clear strip -->
+    <div class="fairness-strip">
+      <div class="fairness-icon">✓</div>
+      <div>
+        <div class="fairness-text">Your shift is balanced today</div>
+        <div class="fairness-detail">22 pts — right at team average. Rooms are clustered on Floor 8.</div>
+      </div>
+    </div>
+
+    <!-- AI insight — the one thing she needs to know -->
+    <div class="ai-hero">
+      <div class="ai-hero-label"><div class="ai-hero-dot"></div> Heads up</div>
+      <div class="ai-hero-text">Room 821 is VIP — needs to be ready before noon.</div>
+      <div class="ai-hero-sub">It's 4th in your route so you'll have time. Everything else is standard.</div>
+    </div>
+
+    <!-- Cart prep — collapsed by default -->
+    <div class="cart-toggle" onclick="toggleCart()">
+      <div class="cart-toggle-text">✓ Cart prep ready — 5 items</div>
+      <div class="cart-arrow" id="cart-arrow">▼</div>
+    </div>
+    <div class="cart-content" id="cart-content">
+      <div class="cart-inner">
+        <div class="supply-item">✓ Standard linen sets ×5</div>
+        <div class="supply-item">✓ Toiletry kits ×5</div>
+        <div class="supply-item">✓ Extra towel sets ×2</div>
+        <div class="supply-item">✓ VIP amenity kit ×1</div>
+        <div class="supply-item">✓ Cleaning supplies</div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn btn-primary" onclick="goTo('screen-route')">Start Route →</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 2: ROUTE / TASK LIST ==================== -->
+  <div class="screen" id="screen-route">
+    <div class="header">
+      <div class="header-title">Your Route</div>
+      <div class="header-sub">5 tasks · Floor 8</div>
+    </div>
+
+    <div style="padding:6px 0">
+      <div class="task-card" onclick="goTo('screen-task-detail')" id="task-812">
+        <div class="route-num active-num">1</div>
+        <div class="task-icon stayover">🛏️</div>
+        <div class="task-info">
+          <div class="task-title">Room 812</div>
+          <div class="task-meta">Stayover refresh</div>
+        </div>
+        <div class="task-time">15 min</div>
+      </div>
+
+      <div class="task-card" onclick="openTask('814')" id="task-814">
+        <div class="route-num">2</div>
+        <div class="task-icon checkout">🧹</div>
+        <div class="task-info">
+          <div class="task-title">Room 814</div>
+          <div class="task-meta">Checkout clean</div>
+        </div>
+        <div class="task-time">35 min</div>
+      </div>
+
+      <div class="task-card" onclick="openTask('818')" id="task-818">
+        <div class="route-num">3</div>
+        <div class="task-icon request">🛁</div>
+        <div class="task-info">
+          <div class="task-title">Room 818</div>
+          <div class="task-meta">Extra towels</div>
+        </div>
+        <div class="task-time">10 min</div>
+      </div>
+
+      <div class="task-card" onclick="openTask('821')" id="task-821">
+        <div class="route-num">4</div>
+        <div class="task-icon vip">⭐</div>
+        <div class="task-info">
+          <div class="task-title">Room 821</div>
+          <div class="task-meta">VIP · Ready by noon</div>
+        </div>
+        <div class="task-time">45 min</div>
+      </div>
+
+      <div class="task-card" onclick="openTask('lobby')" id="task-lobby">
+        <div class="route-num">5</div>
+        <div class="task-icon public">🪴</div>
+        <div class="task-info">
+          <div class="task-title">Elevator Lobby</div>
+          <div class="task-meta">Touch-up</div>
+        </div>
+        <div class="task-time">10 min</div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn btn-primary" onclick="goTo('screen-task-detail')">Start First Task →</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 3: TASK DETAIL ==================== -->
+  <div class="screen" id="screen-task-detail">
+    <div class="header">
+      <button class="back-btn" onclick="goTo('screen-route')">← Back</button>
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <div class="header-title">Room 812</div>
+        <span class="badge badge-blue">Stayover</span>
+      </div>
+    </div>
+
+    <!-- What to do — front and center -->
+    <div class="ai-insight" style="margin-top:10px;">
+      <div class="ai-insight-text">Standard refresh. Guest at breakfast — make bed, replace towels, restock toiletries, empty trash.</div>
+    </div>
+
+    <div class="card">
+      <div class="detail-row">
+        <span class="detail-label">Supplies</span>
+        <span class="detail-value">Fresh towels, toiletries</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Est. time</span>
+        <span class="detail-value">15 min</span>
+      </div>
+      <div class="detail-row">
+        <span class="detail-label">Last shift</span>
+        <span class="detail-value" style="color:var(--accent);">No issues ✓</span>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="btn-row">
+        <button class="btn btn-outline" onclick="showBlockedSheet()">Blocked</button>
+        <button class="btn btn-primary" onclick="completeTask812()" style="flex:2;">Done ✓</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 4: INCOMING REQUEST ==================== -->
+  <div class="screen" id="screen-request">
+    <div class="header">
+      <button class="back-btn" onclick="goTo('screen-route')">← Back</button>
+      <div class="header-title">New Request</div>
+    </div>
+
+    <!-- Front desk message — prominent -->
+    <div class="msg-card">
+      <div class="msg-from">Front Desk · Sarah</div>
+      <div class="msg-text">Guest in 816 needs hypoallergenic pillows ASAP. Also, room 821 is now an early arrival — needs to be ready before noon.</div>
+      <div class="msg-time">8:40 AM</div>
+    </div>
+
+    <!-- AI RECOMMENDATION — THE HERO, FIRST -->
+    <div class="ai-hero">
+      <div class="ai-hero-label"><div class="ai-hero-dot"></div> Recommended</div>
+      <div class="ai-hero-text">Finish 814 → grab pillows from Closet B → deliver to 816 → continue to 821.</div>
+      <div class="ai-hero-sub">This keeps 821 on track for noon and avoids a second supply trip. Adds ~9 min to your route.</div>
+    </div>
+
+    <!-- Draft response -->
+    <div class="section-label">Reply to Front Desk</div>
+    <div class="draft-box">"Pillow request received. ETA ~20 min after I finish 814. Room 821 still on track before noon."</div>
+    <div class="draft-meta">Tap 'Accept' to send this to Sarah</div>
+
+    <!-- Details — collapsed, secondary -->
+    <div class="details-toggle" onclick="toggleDetails()">
+      <span id="details-arrow">▶</span> See impact details
+    </div>
+    <div class="details-content" id="details-content">
+      <div class="card">
+        <div class="detail-row">
+          <span class="detail-label">Supply needed</span>
+          <span class="detail-value">Hypoallergenic pillows</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">On your cart?</span>
+          <span class="detail-value warn">No — Closet B</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Time added</span>
+          <span class="detail-value warn">+9 min</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">Workload</span>
+          <span class="detail-value warn">22 → 25 pts</span>
+        </div>
+        <div class="detail-row">
+          <span class="detail-label">821 risk</span>
+          <span class="detail-value" style="color:var(--accent);">Still on track ✓</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn btn-primary" onclick="goTo('screen-confirm')">Accept & Send Reply</button>
+        <div class="btn-row">
+          <button class="btn btn-outline" onclick="goTo('screen-route')">Edit Plan</button>
+          <button class="btn btn-outline">Ask Teammate</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 5: CONFIRMED + UPDATED ROUTE ==================== -->
+  <div class="screen" id="screen-confirm">
+    <div class="header">
+      <div class="header-title">Route Updated ✓</div>
+      <div class="header-sub">Reply sent to Front Desk</div>
+    </div>
+
+    <div class="confirmed-banner">
+      <div style="font-size:22px;">✓</div>
+      <div class="confirmed-text"><strong>Sent:</strong> "Pillow request received. ETA ~20 min. 821 still on track."</div>
+    </div>
+
+    <div class="section-label">Updated Route</div>
+
+    <div class="task-card completed">
+      <div class="route-num done-num">✓</div>
+      <div class="task-icon stayover">🛏️</div>
+      <div class="task-info">
+        <div class="task-title">Room 812</div>
+        <div class="task-meta">Done · 14 min</div>
+      </div>
+    </div>
+
+    <div class="task-card" style="border: 2px solid var(--blue);">
+      <div class="route-num active-num" style="background:var(--blue);">2</div>
+      <div class="task-icon checkout">🧹</div>
+      <div class="task-info">
+        <div class="task-title">Room 814</div>
+        <div class="task-meta">Checkout · Now</div>
+      </div>
+      <div class="task-time">35 min</div>
+    </div>
+
+    <div class="task-card" style="background: var(--warn-light);">
+      <div class="route-num" style="background:var(--warn); color:white;">★</div>
+      <div class="task-icon supply">📦</div>
+      <div class="task-info">
+        <div class="task-title">Supply Closet B</div>
+        <div class="task-meta">Pick up pillows</div>
+      </div>
+      <div class="task-time">3 min</div>
+    </div>
+
+    <div class="task-card">
+      <div class="route-num">3</div>
+      <div class="task-icon request">🛁</div>
+      <div class="task-info">
+        <div class="task-title">Room 816<span class="new-badge">NEW</span></div>
+        <div class="task-meta">Deliver pillows</div>
+      </div>
+      <div class="task-time">5 min</div>
+    </div>
+
+    <div class="task-card">
+      <div class="route-num">4</div>
+      <div class="task-icon request">🛁</div>
+      <div class="task-info">
+        <div class="task-title">Room 818</div>
+        <div class="task-meta">Extra towels</div>
+      </div>
+      <div class="task-time">10 min</div>
+    </div>
+
+    <div class="task-card">
+      <div class="route-num">5</div>
+      <div class="task-icon vip">⭐</div>
+      <div class="task-info">
+        <div class="task-title">Room 821</div>
+        <div class="task-meta">VIP · Ready by noon</div>
+      </div>
+      <div class="task-time">45 min</div>
+    </div>
+
+    <div class="task-card">
+      <div class="route-num">6</div>
+      <div class="task-icon public">🪴</div>
+      <div class="task-info">
+        <div class="task-title">Elevator Lobby</div>
+        <div class="task-meta">Touch-up</div>
+      </div>
+      <div class="task-time">10 min</div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn btn-primary" onclick="goTo('screen-endshift')">Continue Route →</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 6: END OF SHIFT ==================== -->
+  <div class="screen" id="screen-endshift">
+    <div class="header">
+      <div class="header-small">2:15 PM</div>
+      <div class="header-title">Shift Complete</div>
+    </div>
+
+    <div class="completion-icon">🎉</div>
+    <div class="completion-title">Nice work, Jackie</div>
+    <div class="completion-sub">All 7 tasks done. One urgent add handled.</div>
+
+    <div class="section-label">How was today?</div>
+
+    <div class="feedback-option" onclick="selectFeedback(this)">
+      <div class="feedback-emoji">😊</div>
+      <div class="feedback-text">Fair and manageable</div>
+    </div>
+    <div class="feedback-option" onclick="selectFeedback(this)">
+      <div class="feedback-emoji">😐</div>
+      <div class="feedback-text">A bit heavy but doable</div>
+    </div>
+    <div class="feedback-option" onclick="selectFeedback(this)">
+      <div class="feedback-emoji">😓</div>
+      <div class="feedback-text">Too much — felt overloaded</div>
+    </div>
+
+    <div class="section-label" style="margin-top:4px;">Any issues?</div>
+
+    <div class="feedback-option" onclick="toggleFeedback(this)">
+      <div class="feedback-emoji">🧺</div>
+      <div class="feedback-text">814 took longer — linen issue</div>
+    </div>
+    <div class="feedback-option" onclick="toggleFeedback(this)">
+      <div class="feedback-emoji">📦</div>
+      <div class="feedback-text">Missing supplies on cart</div>
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn btn-primary" onclick="goTo('screen-tomorrow')">Submit →</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN 7: TOMORROW ==================== -->
+  <div class="screen" id="screen-tomorrow">
+    <div class="header">
+      <div class="header-title">See You Tomorrow</div>
+      <div class="header-sub">Today's data will improve your next shift.</div>
+    </div>
+
+    <div class="ai-hero" style="margin-top:16px;">
+      <div class="ai-hero-label"><div class="ai-hero-dot"></div> Learned for tomorrow</div>
+      <div class="ai-hero-text">We'll stock extra linen on Floor 8, ease your checkout load, and spread urgent requests more evenly.</div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; gap:12px; align-items:flex-start; margin-bottom:16px;">
+        <div style="font-size:22px;">🧺</div>
+        <div>
+          <div style="font-weight:600; font-size:15px;">Extra linen at Closet B</div>
+          <div style="font-size:13px; color:var(--ink-muted); margin-top:2px;">814 had a restock issue today.</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex; gap:12px; align-items:flex-start; margin-bottom:16px;">
+        <div style="font-size:22px;">⚖️</div>
+        <div>
+          <div style="font-weight:600; font-size:15px;">Lighter load tomorrow</div>
+          <div style="font-size:13px; color:var(--ink-muted); margin-top:2px;">You were at 25 pts today. Target ≤22 tomorrow.</div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex; gap:12px; align-items:flex-start;">
+        <div style="font-size:22px;">🔔</div>
+        <div>
+          <div style="font-weight:600; font-size:15px;">Urgent requests spread out</div>
+          <div style="font-size:13px; color:var(--ink-muted); margin-top:2px;">Next urgent goes to a lighter-loaded teammate first.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center; padding:20px; color:var(--ink-muted); font-size:14px;">
+      Rest up, Jackie. 💚
+    </div>
+
+    <div class="bottom-bar">
+      <button class="btn btn-secondary" onclick="goTo('screen-start')">← Restart Demo</button>
+    </div>
+  </div>
+
+  <!-- ==================== BLOCKED BOTTOM SHEET ==================== -->
+  <div class="overlay" id="blocked-overlay" onclick="hideBlockedSheet()"></div>
+  <div class="bottom-sheet" id="blocked-sheet" style="display:none;">
+    <div class="sheet-handle"></div>
+    <div style="font-size:20px; font-weight:700; margin-bottom:16px;">Why is it blocked?</div>
+
+    <div class="feedback-option" onclick="selectBlock(this)" style="margin:5px 0;">
+      <div class="feedback-emoji">🧺</div>
+      <div class="feedback-text">Missing supplies</div>
+    </div>
+    <div class="feedback-option" onclick="selectBlock(this)" style="margin:5px 0;">
+      <div class="feedback-emoji">🔧</div>
+      <div class="feedback-text">Maintenance issue</div>
+    </div>
+    <div class="feedback-option" onclick="selectBlock(this)" style="margin:5px 0;">
+      <div class="feedback-emoji">🚪</div>
+      <div class="feedback-text">Guest in room</div>
+    </div>
+    <div class="feedback-option" onclick="selectBlock(this)" style="margin:5px 0;">
+      <div class="feedback-emoji">⚠️</div>
+      <div class="feedback-text">Safety issue</div>
+    </div>
+    <div class="feedback-option" onclick="selectBlock(this)" style="margin:5px 0;">
+      <div class="feedback-emoji">👤</div>
+      <div class="feedback-text">Need manager</div>
+    </div>
+
+    <button class="btn btn-danger" style="margin-top:16px;" onclick="hideBlockedSheet()">Submit</button>
+  </div>
+
+  <!-- ==================== NOTIFICATION TOAST ==================== -->
+  <div class="toast" id="toast" style="display:none;" onclick="handleToastClick()">
+    <div class="toast-title">📋 New Request from Front Desk</div>
+    <div class="toast-body">Guest in 816 needs hypoallergenic pillows ASAP...</div>
+  </div>
+
+</div>
+
+<script>
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  window.scrollTo(0, 0);
+  if (screenId === 'screen-route' && !window.notificationShown) {
+    setTimeout(showNotification, 3000);
+  }
+}
+
+function openTask(roomId) { goTo('screen-task-detail'); }
+
+function completeTask812() {
+  const card = document.getElementById('task-812');
+  if (card) card.classList.add('completed');
+  const num = card?.querySelector('.route-num');
+  if (num) { num.classList.remove('active-num'); num.classList.add('done-num'); num.textContent = '✓'; }
+  goTo('screen-route');
+}
+
+function showNotification() {
+  window.notificationShown = true;
+  const toast = document.getElementById('toast');
+  toast.style.display = 'block';
+  setTimeout(() => { toast.style.display = 'none'; }, 8000);
+}
+
+function handleToastClick() {
+  document.getElementById('toast').style.display = 'none';
+  goTo('screen-request');
+}
+
+function showBlockedSheet() {
+  document.getElementById('blocked-overlay').classList.add('active');
+  document.getElementById('blocked-sheet').style.display = 'block';
+}
+function hideBlockedSheet() {
+  document.getElementById('blocked-overlay').classList.remove('active');
+  document.getElementById('blocked-sheet').style.display = 'none';
+}
+
+function toggleCart() {
+  document.getElementById('cart-content').classList.toggle('open');
+  document.getElementById('cart-arrow').classList.toggle('open');
+}
+
+function toggleDetails() {
+  const content = document.getElementById('details-content');
+  const arrow = document.getElementById('details-arrow');
+  content.classList.toggle('open');
+  arrow.textContent = content.classList.contains('open') ? '▼' : '▶';
+}
+
+function selectFeedback(el) {
+  el.parentElement.querySelectorAll('.feedback-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+function toggleFeedback(el) { el.classList.toggle('selected'); }
+function selectBlock(el) {
+  el.parentElement.querySelectorAll('.feedback-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+</script>
+
+</body>
+</html>
